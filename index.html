@@ -19,6 +19,241 @@
             display: flex;
             flex-direction: column;
         }
+        
+        /* 顶部导航栏 */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #121212;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            box-sizing: border-box;
+            z-index: 1000;
+            border-bottom: 1px solid #333;
+        }
+        
+        .navbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .navbar-logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .navbar-logo-icon {
+            font-size: 28px;
+        }
+        
+        .navbar-center {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .navbar-tab {
+            padding: 8px 16px;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .navbar-tab:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .navbar-tab.active {
+            color: #ff3b30;
+        }
+        
+        .navbar-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 16px;
+            right: 16px;
+            height: 3px;
+            background-color: #ff3b30;
+            border-radius: 2px;
+        }
+        
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .navbar-icon {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-icon:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 主内容区域 */
+        .main-content {
+            margin-top: 70px; /* 为导航栏留出空间 */
+            flex: 1;
+        }
+        
+        /* 标签页内容 */
+        .tab-content {
+            display: none;
+            padding: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* 拍照提取颜色页面样式 */
+        .camera-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .preview-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .preview-wrapper {
+            width: 100%;
+            max-width: 800px;
+            height: 500px;
+            margin: 0 auto;
+            border: 1px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #2a2a2a;
+        }
+        
+        .camera-preview {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .camera-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .color-results {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .color-results h3 {
+            color: white;
+            margin: 0;
+            font-size: 18px;
+        }
+        
+        .extracted-colors {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .color-item {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #333;
+        }
+        
+        .color-swatch {
+            width: 100%;
+            height: 100px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        .color-swatch:hover {
+            transform: scale(1.05);
+        }
+        
+        .color-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .color-value {
+            font-size: 14px;
+            color: #ccc;
+        }
+        
+        .copy-btn {
+            background-color: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .copy-btn:hover {
+            background-color: #444;
+        }
+        
+        .result-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        /* 历史记录页面样式 */
+        .history-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .history-container h3 {
+            color: white;
+            margin: 0 0 20px 0;
+            font-size: 18px;
+        }
+        
+        #historyList {
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #333;
+        }
 
         .container {
             display: flex;
@@ -398,53 +633,123 @@
     </style>
 </head>
 <body>
-    <div class="container">
-        <!-- 左侧面板 -->
-        <div class="left-panel">
-            <!-- 混合结果色块 -->
-            <div class="result-color" id="resultColor"></div>
-            
-            <!-- 混合色条 -->
-            <div class="color-bar" id="colorBar"></div>
-            
-            <!-- 色值展示 -->
-            <div class="color-values">
-                <div class="value-row">
-                    <span class="value-label">HEX:</span>
-                    <span class="value-text" id="hexValue">#4e654e</span>
-                </div>
-                <div class="value-row">
-                    <span class="value-label">RGB:</span>
-                    <span class="value-text" id="rgbValue">78 101 78</span>
-                </div>
-                <div class="value-row">
-                    <span class="value-label">HSL:</span>
-                    <span class="value-text" id="hslValue">120deg 12.85% 35.1%</span>
-                </div>
+    <!-- 顶部导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-left">
+            <div class="navbar-logo">
+                <span class="navbar-logo-icon">🎨</span>
+                <span>MixColor 颜料混合工具</span>
             </div>
-            
-            <!-- 功能按钮 -->
-            <div class="buttons">
-                <button class="btn btn-red" id="resetBtn">重置</button>
-                <button class="btn btn-gray" id="copyBtn">复制</button>
-                <button class="btn btn-gray" id="screenshotBtn">截图</button>
-                <button class="btn btn-blue" id="fullscreenBtn">全屏</button>
-            </div>
-            
-            <!-- 颜色空间选择 -->
-            <div class="color-space">
-                <label for="colorSpace">Color Space:</label>
-                <select id="colorSpace">
-                    <option value="RGB">RGB</option>
-                    <option value="HSL">HSL</option>
-                    <option value="HEX">HEX</option>
-                </select>
+        </div>
+        <div class="navbar-center">
+            <a href="#" class="navbar-tab active">颜料混合工具</a>
+            <a href="#" class="navbar-tab">拍照提取颜色</a>
+            <a href="#" class="navbar-tab">历史记录</a>
+        </div>
+        <div class="navbar-right">
+            <div class="navbar-icon">⚙️</div>
+        </div>
+    </nav>
+    
+    <div class="main-content">
+        <!-- 颜料混合工具页面 -->
+        <div id="picker-tab" class="tab-content active">
+            <div class="container">
+                <!-- 左侧面板 -->
+                <div class="left-panel">
+                    <!-- 混合结果色块 -->
+                    <div class="result-color" id="resultColor"></div>
+                    
+                    <!-- 混合色条 -->
+                    <div class="color-bar" id="colorBar"></div>
+                    
+                    <!-- 色值展示 -->
+                    <div class="color-values">
+                        <div class="value-row">
+                            <span class="value-label">HEX:</span>
+                            <span class="value-text" id="hexValue">#4e654e</span>
+                        </div>
+                        <div class="value-row">
+                            <span class="value-label">RGB:</span>
+                            <span class="value-text" id="rgbValue">78 101 78</span>
+                        </div>
+                        <div class="value-row">
+                            <span class="value-label">HSL:</span>
+                            <span class="value-text" id="hslValue">120deg 12.85% 35.1%</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 功能按钮 -->
+                    <div class="buttons">
+                        <button class="btn btn-red" id="resetBtn">重置</button>
+                        <button class="btn btn-gray" id="copyBtn">复制</button>
+                        <button class="btn btn-gray" id="clearBtn">清空</button>
+                        <button class="btn btn-blue" id="fullscreenBtn">全屏</button>
+                    </div>
+                    
+                    <!-- 颜色空间选择 -->
+                    <div class="color-space">
+                        <label for="colorSpace">Color Space:</label>
+                        <select id="colorSpace">
+                            <option value="RGB">RGB</option>
+                            <option value="HSL">HSL</option>
+                            <option value="HEX">HEX</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- 右侧面板 -->
+                <div class="right-panel" id="colorCards">
+                    <!-- 颜色卡片将通过JavaScript动态生成 -->
+                </div>
             </div>
         </div>
         
-        <!-- 右侧面板 -->
-        <div class="right-panel" id="colorCards">
-            <!-- 颜色卡片将通过JavaScript动态生成 -->
+        <!-- 拍照提取颜色页面 -->
+        <div id="camera-tab" class="tab-content">
+            <div class="camera-container">
+                <!-- 预览区域 -->
+                <div class="preview-section">
+                    <div class="preview-wrapper">
+                        <!-- 相机预览 -->
+                        <div class="camera-preview">
+                            <video id="cameraVideo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;"></video>
+                            <canvas id="imageCanvas" style="display: none; width: 100%; height: 100%; border-radius: 8px;"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- 控制按钮 -->
+                    <div class="camera-controls">
+                        <button class="btn btn-red" id="startCameraBtn">开始相机</button>
+                        <button class="btn btn-gray" id="captureBtn" disabled>拍照</button>
+                        <button class="btn btn-gray" id="uploadBtn">上传图片</button>
+                        <button class="btn btn-gray" id="clearBtn">清空</button>
+                        <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+                
+                <!-- 颜色提取结果 -->
+                <div class="color-results">
+                    <h3>提取的颜色</h3>
+                    <div class="extracted-colors" id="extractedColors"></div>
+                    
+                    <!-- 操作按钮 -->
+                    <div class="result-controls">
+                        <button class="btn btn-gray" id="copyAllBtn">复制全部色值</button>
+                        <button class="btn btn-blue" id="sendToMixerBtn">发送到颜料混合</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 历史记录页面 -->
+        <div id="history-tab" class="tab-content">
+            <div class="history-container">
+                <h3>历史记录</h3>
+                <div id="historyList">
+                    <p>暂无历史记录</p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -785,11 +1090,39 @@
 
         // 标签页切换
         function setupTabs() {
-            const tabs = document.querySelectorAll('.tab');
-            tabs.forEach(tab => {
+            // 导航栏标签
+            const navTabs = document.querySelectorAll('.navbar-tab');
+            navTabs.forEach(tab => {
+                tab.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    // 移除所有导航标签的活跃状态
+                    navTabs.forEach(t => t.classList.remove('active'));
+                    // 添加当前导航标签的活跃状态
+                    this.classList.add('active');
+                    
+                    // 隐藏所有内容
+                    const tabContents = document.querySelectorAll('.tab-content');
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    
+                    // 显示对应内容
+                    const tabId = this.textContent.trim();
+                    let contentId = 'picker-tab';
+                    if (tabId === '拍照提取颜色') {
+                        contentId = 'camera-tab';
+                    } else if (tabId === '历史记录') {
+                        contentId = 'history-tab';
+                    }
+                    const tabContent = document.getElementById(contentId);
+                    if (tabContent) tabContent.classList.add('active');
+                });
+            });
+            
+            // 颜色拾取器标签
+            const colorPickerTabs = document.querySelectorAll('.tab');
+            colorPickerTabs.forEach(tab => {
                 tab.addEventListener('click', function() {
                     // 移除所有标签的活跃状态
-                    tabs.forEach(t => {
+                    colorPickerTabs.forEach(t => {
                         t.classList.remove('active');
                         const underline = t.querySelector('div');
                         if (underline) underline.remove();
@@ -1125,6 +1458,8 @@
                 alert('您的浏览器不支持吸管功能');
             }
         }
+        
+
 
         // 调整权重
         function adjustWeight(index, delta) {
@@ -1229,9 +1564,10 @@
             });
         });
 
-        // 截图功能（简化实现）
-        document.getElementById('screenshotBtn').addEventListener('click', function() {
-            alert('截图功能已触发（实际项目中可使用 html2canvas 库实现）');
+        // 清空功能
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            colorCards = [];
+            renderColorCards();
         });
 
         // 全屏功能
@@ -1256,6 +1592,338 @@
         
         // 确保取色器默认隐藏
         document.getElementById('modalOverlay').style.display = 'none';
+    </script>
+    
+    <script>
+        // 拍照提取颜色功能
+        function setupCameraFeatures() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('imageCanvas');
+            const ctx = canvas.getContext('2d');
+            const startCameraBtn = document.getElementById('startCameraBtn');
+            const captureBtn = document.getElementById('captureBtn');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const imageInput = document.getElementById('imageInput');
+            const extractedColors = document.getElementById('extractedColors');
+            const copyAllBtn = document.getElementById('copyAllBtn');
+            const sendToMixerBtn = document.getElementById('sendToMixerBtn');
+            
+            let stream = null;
+            let extractedColorList = [];
+            
+            // 为相机取色使用吸管功能
+            function useEyeDropperForCamera() {
+                // 由于浏览器安全限制，需要用户交互才能使用 EyeDropper API
+                if ('EyeDropper' in window) {
+                    const eyeDropper = new EyeDropper();
+                    eyeDropper.open()
+                        .then(result => {
+                            // 解析颜色
+                            const hex = result.sRGBHex;
+                            const rgb = hexToRgb(hex);
+                            const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+                            
+                            // 添加到提取颜色列表
+                            extractedColorList.push({ rgb, hex, hsl });
+                            // 重新渲染提取的颜色
+                            renderExtractedColors();
+                        })
+                        .catch(err => {
+                            console.log('Eye dropper cancelled');
+                        });
+                } else {
+                    alert('您的浏览器不支持吸管功能');
+                }
+            }
+            
+            // 开始相机
+            startCameraBtn.addEventListener('click', async function() {
+                try {
+                    if (stream) {
+                        // 停止相机
+                        stream.getTracks().forEach(track => track.stop());
+                        stream = null;
+                        video.srcObject = null;
+                        video.style.display = 'none';
+                        canvas.style.display = 'none';
+                        startCameraBtn.textContent = '开始相机';
+                        captureBtn.disabled = true;
+                        return;
+                    }
+                    
+                    // 请求相机权限
+                    stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    video.srcObject = stream;
+                    
+                    // 等待视频加载
+                    video.onloadedmetadata = function() {
+                        video.play();
+                        video.style.display = 'block';
+                        canvas.style.display = 'none';
+                        startCameraBtn.textContent = '停止相机';
+                        captureBtn.disabled = false;
+                    };
+                } catch (error) {
+                    console.error('无法访问相机:', error);
+                    alert('无法访问相机，请检查相机权限');
+                }
+            });
+            
+            // 拍照
+            captureBtn.addEventListener('click', function() {
+                if (stream) {
+                    // 确保Canvas大小与视频一致
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    
+                    // 绘制视频帧到Canvas
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    
+                    // 显示Canvas，隐藏视频
+                    video.style.display = 'none';
+                    canvas.style.display = 'block';
+                    startCameraBtn.textContent = '重新拍照';
+                    
+                    // 移除之前的事件监听，避免重复绑定
+                    canvas.removeEventListener('click', handleCanvasClick);
+                    
+                    // 启用Canvas点击使用吸管取色
+                    canvas.addEventListener('click', function() {
+                        useEyeDropperForCamera();
+                    });
+                }
+            });
+            
+            // 上传图片
+            uploadBtn.addEventListener('click', function() {
+                imageInput.click();
+            });
+            
+            imageInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const img = new Image();
+                        img.onload = function() {
+                            // 调整Canvas大小
+                            const maxWidth = 800;
+                            const maxHeight = 500;
+                            let width = img.width;
+                            let height = img.height;
+                            
+                            if (width > maxWidth) {
+                                height = (height * maxWidth) / width;
+                                width = maxWidth;
+                            }
+                            if (height > maxHeight) {
+                                width = (width * maxHeight) / height;
+                                height = maxHeight;
+                            }
+                            
+                            canvas.width = width;
+                            canvas.height = height;
+                            ctx.drawImage(img, 0, 0, width, height);
+                            
+                            // 显示Canvas，隐藏视频
+                            video.style.display = 'none';
+                            canvas.style.display = 'block';
+                            startCameraBtn.textContent = '开始相机';
+                            captureBtn.disabled = true;
+                            
+                            // 移除之前的事件监听，避免重复绑定
+                            canvas.removeEventListener('click', handleCanvasClick);
+                            
+                            // 启用Canvas点击使用吸管取色
+                            canvas.addEventListener('click', function() {
+                                useEyeDropperForCamera();
+                            });
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // 清空提取的颜色
+            clearBtn.addEventListener('click', function() {
+                extractedColorList = [];
+                renderExtractedColors();
+            });
+            
+            // 吸管取色功能
+            eyeDropperBtn.addEventListener('click', function() {
+                useEyeDropperForCamera();
+            });
+            
+            // 复制全部色值
+            copyAllBtn.addEventListener('click', function() {
+                if (extractedColorList.length > 0) {
+                    const colorValues = extractedColorList.map(color => color.hex).join('\n');
+                    navigator.clipboard.writeText(colorValues).then(() => {
+                        showCopyFeedback(copyAllBtn);
+                    });
+                }
+            });
+            
+            // 发送到颜料混合
+            sendToMixerBtn.addEventListener('click', function() {
+                if (extractedColorList.length > 0) {
+                    // 切换到颜料混合工具标签
+                    const navTabs = document.querySelectorAll('.navbar-tab');
+                    navTabs.forEach(tab => {
+                        if (tab.textContent.trim() === '颜料混合工具') {
+                            tab.click();
+                        }
+                    });
+                    
+                    // 将提取的颜色添加到混合工具
+                    extractedColorList.forEach(color => {
+                        colorCards.push({ color: color.rgb, weight: 1 });
+                    });
+                    
+                    // 重新渲染颜色卡片
+                    renderColorCards();
+                }
+            });
+            
+            // 处理Canvas点击取色
+            function handleCanvasClick(e) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // 确保坐标在Canvas范围内
+                if (x >= 0 && x < canvas.width && y >= 0 && y < canvas.height) {
+                    // 获取点击位置的颜色
+                    const pixel = ctx.getImageData(x, y, 1, 1).data;
+                    const rgb = [pixel[0], pixel[1], pixel[2]];
+                    const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+                    const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+                    
+                    // 添加到提取颜色列表
+                    extractedColorList.push({ rgb, hex, hsl });
+                    renderExtractedColors();
+                }
+            }
+            
+            // 渲染提取的颜色
+            function renderExtractedColors() {
+                extractedColors.innerHTML = '';
+                
+                if (extractedColorList.length === 0) {
+                    const emptyMsg = document.createElement('p');
+                    emptyMsg.textContent = '点击图片使用吸管取色';
+                    emptyMsg.style.color = '#999';
+                    extractedColors.appendChild(emptyMsg);
+                    return;
+                }
+                
+                extractedColorList.forEach((color, index) => {
+                    const colorItem = document.createElement('div');
+                    colorItem.className = 'color-item';
+                    
+                    colorItem.innerHTML = `
+                        <div class="color-swatch" style="background-color: ${color.hex}"></div>
+                        <div class="color-info">
+                            <div class="color-value">HEX: ${color.hex}</div>
+                            <div class="color-value">RGB: ${color.rgb[0]} ${color.rgb[1]} ${color.rgb[2]}</div>
+                            <div class="color-value">HSL: ${color.hsl[0]}deg ${color.hsl[1]}% ${color.hsl[2]}%</div>
+                            <button class="copy-btn" onclick="copyColor('${color.hex}')">复制色值</button>
+                        </div>
+                    `;
+                    
+                    extractedColors.appendChild(colorItem);
+                });
+            }
+        }
+        
+        // 复制颜色值
+        function copyColor(color) {
+            navigator.clipboard.writeText(color).then(() => {
+                // 显示复制反馈
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '已复制!';
+                btn.style.backgroundColor = '#4CAF50';
+                
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.backgroundColor = '#333';
+                }, 1000);
+            });
+        }
+        
+        // 显示复制反馈
+        function showCopyFeedback(element) {
+            const originalText = element.textContent;
+            element.textContent = '已复制!';
+            element.style.backgroundColor = '#4CAF50';
+            
+            setTimeout(() => {
+                element.textContent = originalText;
+                element.style.backgroundColor = '';
+            }, 1000);
+        }
+        
+        // 为相机取色打开颜色拾取器
+        function openColorPickerForCamera() {
+            // 设置初始颜色为蓝色
+            currentHue = 240;
+            currentSaturation = 100;
+            currentLightness = 50;
+            
+            // 更新输入框
+            document.getElementById('hInput').value = Math.round(currentHue);
+            document.getElementById('sInput').value = Math.round(currentSaturation);
+            document.getElementById('lInput').value = Math.round(currentLightness);
+            document.getElementById('rInput').value = 0;
+            document.getElementById('gInput').value = 0;
+            document.getElementById('bInput').value = 255;
+            document.getElementById('hexInput').value = '0000FF';
+            
+            // 更新预览颜色
+            document.getElementById('currentColor').style.backgroundColor = '#0000FF';
+            document.getElementById('newColor').style.backgroundColor = '#0000FF';
+            
+            // 更新指针位置和颜色面板
+            updateColorPointer();
+            updateHuePointer();
+            updateColorPanel();
+            
+            // 保存原始的确认按钮事件
+            const originalConfirmHandler = document.getElementById('confirmBtn').onclick;
+            
+            // 设置新的确认按钮事件
+            document.getElementById('confirmBtn').onclick = function() {
+                // 获取选择的颜色
+                const rgb = hslToRgb(currentHue, currentSaturation, currentLightness);
+                const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+                const hsl = [currentHue, currentSaturation, currentLightness];
+                
+                // 添加到提取颜色列表
+                if (typeof extractedColorList !== 'undefined') {
+                    extractedColorList.push({ rgb, hex, hsl });
+                    // 重新渲染提取的颜色
+                    if (typeof renderExtractedColors === 'function') {
+                        renderExtractedColors();
+                    }
+                }
+                
+                // 关闭颜色拾取器
+                document.getElementById('modalOverlay').style.display = 'none';
+                
+                // 恢复原始的确认按钮事件
+                document.getElementById('confirmBtn').onclick = originalConfirmHandler;
+            };
+            
+            // 显示颜色拾取器
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+        
+        // 调用拍照提取颜色功能
+        setupCameraFeatures();
     </script>
 </body>
 </html>

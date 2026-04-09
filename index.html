@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>颜料混合计算工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .left-panel {
+            flex: 0 0 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .right-panel {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .result-color {
+            width: 100%;
+            height: 200px;
+            background-color: #4e654e;
+            border-radius: 8px;
+            border: 2px solid #ffffff;
+        }
+
+        .color-bar {
+            height: 30px;
+            display: flex;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .color-bar-segment {
+            height: 100%;
+        }
+
+        .color-values {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .value-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .value-label {
+            width: 50px;
+            font-weight: bold;
+        }
+
+        .value-text {
+            flex: 1;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-red {
+            background-color: #ff4444;
+            color: white;
+        }
+
+        .btn-blue {
+            background-color: #4444ff;
+            color: white;
+        }
+
+        .btn-gray {
+            background-color: #666666;
+            color: white;
+        }
+
+        .color-space {
+            margin-top: 10px;
+        }
+
+        .color-space select {
+            width: 100%;
+            padding: 8px;
+            background-color: #333333;
+            color: white;
+            border: 1px solid #666666;
+            border-radius: 4px;
+        }
+
+        .color-card {
+            background-color: #2a2a2a;
+            border: 2px solid #ffffff;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card-color {
+            width: 100%;
+            height: 80px;
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .card-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-value {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .card-icons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .icon-btn {
+            width: 24px;
+            height: 24px;
+            background-color: #444444;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+
+        .card-buttons {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .adjust-btn {
+            flex: 1;
+            padding: 5px;
+            background-color: #444444;
+            border: 1px solid #666666;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .add-card {
+            border: 2px dashed #666666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            min-height: 150px;
+        }
+
+        .add-card:hover {
+            border-color: #ffffff;
+        }
+
+        .add-card span {
+            font-size: 48px;
+            color: #666666;
+        }
+
+        .add-card:hover span {
+            color: #ffffff;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .left-panel {
+                flex: none;
+                width: 100%;
+            }
+
+            .right-panel {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+        }
+
+        /* 颜色拾取器样式 */
+        .color-picker-header {
+            margin-bottom: 20px;
+        }
+
+        .color-picker-tabs {
+            display: flex;
+            border-bottom: 1px solid #333;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .tab.active {
+            color: #ff4444;
+            border-bottom: 2px solid #ff4444;
+        }
+
+        .color-picker-body {
+            display: flex;
+            gap: 20px;
+        }
+
+        .color-preview-area {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+
+        .color-picker-panel {
+            width: 100%;
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(to right, white, transparent),
+                        linear-gradient(to bottom, black, transparent);
+        }
+
+        .hue-slider {
+            position: absolute;
+            right: -40px;
+            top: 0;
+            width: 30px;
+            height: 100%;
+            border-radius: 15px;
+            background: linear-gradient(to bottom, red, yellow, green, cyan, blue, magenta, red);
+        }
+
+        .color-picker-pointer {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+        }
+
+        .hue-pointer {
+            position: absolute;
+            right: -40px;
+            width: 30px;
+            height: 4px;
+            border: 2px solid white;
+            border-radius: 2px;
+            cursor: pointer;
+            transform: translateX(-50%);
+        }
+
+        .color-controls {
+            display: flex;
+            gap: 20px;
+        }
+
+        .color-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group label {
+            width: 30px;
+            font-weight: bold;
+        }
+
+        .input-group input {
+            width: 80px;
+            padding: 5px;
+            background-color: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+        }
+
+        .input-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .up-btn, .down-btn {
+            width: 20px;
+            height: 10px;
+            background-color: #444;
+            border: 1px solid #555;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hex-input input {
+            width: 120px;
+        }
+
+        .color-preview {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .preview-label {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .preview-color {
+            width: 80px;
+            height: 80px;
+            border: 1px solid #555;
+            border-radius: 4px;
+        }
+
+        .current {
+            background-color: #933;
+        }
+
+        .new {
+            background-color: #00f;
+        }
+
+        .color-picker-footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .swatches-container, .library-container {
+            height: 200px;
+            background-color: #2a2a2a;
+            border-radius: 4px;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧面板 -->
+        <div class="left-panel">
+            <!-- 混合结果色块 -->
+            <div class="result-color" id="resultColor"></div>
+            
+            <!-- 混合色条 -->
+            <div class="color-bar" id="colorBar"></div>
+            
+            <!-- 色值展示 -->
+            <div class="color-values">
+                <div class="value-row">
+                    <span class="value-label">HEX:</span>
+                    <span class="value-text" id="hexValue">#4e654e</span>
+                </div>
+                <div class="value-row">
+                    <span class="value-label">RGB:</span>
+                    <span class="value-text" id="rgbValue">78 101 78</span>
+                </div>
+                <div class="value-row">
+                    <span class="value-label">HSL:</span>
+                    <span class="value-text" id="hslValue">120deg 12.85% 35.1%</span>
+                </div>
+            </div>
+            
+            <!-- 功能按钮 -->
+            <div class="buttons">
+                <button class="btn btn-red" id="resetBtn">重置</button>
+                <button class="btn btn-gray" id="copyBtn">复制</button>
+                <button class="btn btn-gray" id="screenshotBtn">截图</button>
+                <button class="btn btn-blue" id="fullscreenBtn">全屏</button>
+            </div>
+            
+            <!-- 颜色空间选择 -->
+            <div class="color-space">
+                <label for="colorSpace">Color Space:</label>
+                <select id="colorSpace">
+                    <option value="RGB">RGB</option>
+                    <option value="HSL">HSL</option>
+                    <option value="HEX">HEX</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- 右侧面板 -->
+        <div class="right-panel" id="colorCards">
+            <!-- 颜色卡片将通过JavaScript动态生成 -->
+        </div>
+    </div>
+
+    <!-- 颜色选择器 -->
+    <input type="color" id="colorPicker" style="display: none;">
+
+    <!-- 颜色拾取器弹窗 -->
+    <div id="modalOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 999; display: flex; align-items: center; justify-content: center;">
+        <div id="colorPickerModal" style="background-color: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 20px; z-index: 1000; min-width: 600px;">
+            <!-- 顶部标签栏 -->
+            <div class="color-picker-header" style="border-bottom: 1px solid #333; padding-bottom: 10px;">
+                <div class="color-picker-tabs" style="display: flex; gap: 30px;">
+                    <div class="tab active" data-tab="picker" style="color: white; font-weight: bold; position: relative; padding-bottom: 5px;">Color Picker
+                        <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 2px; background-color: #ff4444;"></div>
+                    </div>
+                    <div class="tab" data-tab="swatches" style="color: #999; cursor: pointer;">Swatches</div>
+                    <div class="tab" data-tab="library" style="color: #999; cursor: pointer;">Library</div>
+                </div>
+            </div>
+            
+            <!-- 主体内容 -->
+            <div class="color-picker-body" style="display: flex; gap: 30px;">
+                <!-- 左侧取色区域 -->
+                <div class="color-picker-main" style="position: relative; width: 339px; height: 300px;">
+                    <!-- 取色大面板 -->
+                    <div class="color-panel" id="colorPanel" style="position: absolute; left: 0; top: 0; width: 300px; height: 300px; border-radius: 4px; background: linear-gradient(to right, white, transparent), linear-gradient(to bottom, transparent, black); cursor: crosshair; background-blend-mode: multiply;">
+                        <div class="color-pointer" id="colorPointer" style="position: absolute; width: 12px; height: 12px; background-color: #00f; border: 2px solid white; border-radius: 50%; cursor: pointer; transform: translate(-50%, -50%);"></div>
+                    </div>
+                    
+                    <!-- 色相滑动条 -->
+                    <div class="hue-section" style="position: absolute; right: 0; top: 0; z-index: 10;">
+                        <div id="hueSlider" style="position: relative; width: 24px; height: 300px; border-radius: 12px; background: linear-gradient(to bottom, red, orange, yellow, green, cyan, blue, purple, magenta, red); cursor: pointer;">
+                            <div id="huePointer" style="position: absolute; width: 12px; height: 12px; background-color: blue; border: 2px solid white; border-radius: 50%; cursor: pointer; left: 50%; transform: translate(-50%, -50%); top: 0px;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧参数和预览区 -->
+                <div class="color-controls" style="display: flex; gap: 30px;">
+                    <!-- 参数输入区 -->
+                    <div class="color-inputs" style="display: flex; flex-direction: column; gap: 10px;">
+                        <div class="input-group" style="display: flex; align-items: center; gap: 10px;">
+                            <label style="width: 20px; color: white; font-weight: bold;">H</label>
+                            <input type="number" id="hInput" min="0" max="360" value="240" style="width: 80px; padding: 5px; background-color: #333; color: white; border: 1px solid #555; border-radius: 4px; text-align: center;">
+                            <div class="input-buttons" style="display: flex; flex-direction: column; gap: 2px;">
+                                <div class="up-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▲</div>
+                                <div class="down-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▼</div>
+                            </div>
+                        </div>
+                        <div class="input-group" style="display: flex; align-items: center; gap: 10px;">
+                            <label style="width: 20px; color: white; font-weight: bold;">S</label>
+                            <input type="number" id="sInput" min="0" max="100" value="100" style="width: 80px; padding: 5px; background-color: #333; color: white; border: 1px solid #555; border-radius: 4px; text-align: center;">
+                            <div class="input-buttons" style="display: flex; flex-direction: column; gap: 2px;">
+                                <div class="up-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▲</div>
+                                <div class="down-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▼</div>
+                            </div>
+                        </div>
+                        <div class="input-group" style="display: flex; align-items: center; gap: 10px;">
+                            <label style="width: 20px; color: white; font-weight: bold;">L</label>
+                            <input type="number" id="lInput" min="0" max="100" value="50" style="width: 80px; padding: 5px; background-color: #333; color: white; border: 1px solid #555; border-radius: 4px; text-align: center;">
+                            <div class="input-buttons" style="display: flex; flex-direction: column; gap: 2px;">
+                                <div class="up-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▲</div>
+                                <div class="down-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▼</div>
+                            </div>
+                        </div>
+                        <div class="input-group" style="display: flex; align-items: center; gap: 10px;">
+                            <label style="width: 20px; color: white; font-weight: bold;">R</label>
+                            <input type="number" id="rInput" min="0" max="255" value="0" style="width: 80px; padding: 5px; background-color: #333; color: white; border: 1px solid #555; border-radius: 4px; text-align: center;">
+                            <div class="input-buttons" style="display: flex; flex-direction: column; gap: 2px;">
+                                <div class="up-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▲</div>
+                                <div class="down-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▼</div>
+                            </div>
+                        </div>
+                        <div class="input-group" style="display: flex; align-items: center; gap: 10px;">
+                            <label style="width: 20px; color: white; font-weight: bold;">G</label>
+                            <input type="number" id="gInput" min="0" max="255" value="0" style="width: 80px; padding: 5px; background-color: #333; color: white; border: 1px solid #555; border-radius: 4px; text-align: center;">
+                            <div class="input-buttons" style="display: flex; flex-direction: column; gap: 2px;">
+                                <div class="up-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▲</div>
+                                <div class="down-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▼</div>
+                            </div>
+                        </div>
+                        <div class="input-group" style="display: flex; align-items: center; gap: 10px;">
+                            <label style="width: 20px; color: white; font-weight: bold;">B</label>
+                            <input type="number" id="bInput" min="0" max="255" value="255" style="width: 80px; padding: 5px; background-color: #333; color: white; border: 1px solid #555; border-radius: 4px; text-align: center;">
+                            <div class="input-buttons" style="display: flex; flex-direction: column; gap: 2px;">
+                                <div class="up-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▲</div>
+                                <div class="down-btn" style="width: 20px; height: 10px; background-color: #444; border: 1px solid #555; border-radius: 2px; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; color: white;">▼</div>
+                            </div>
+                        </div>
+                        <div class="input-group hex-input" style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+                            <label style="width: 20px; color: white; font-weight: bold;">#</label>
+                            <input type="text" id="hexInput" value="0000FF" style="width: 100px; padding: 5px; background-color: #333; color: white; border: 1px solid #555; border-radius: 4px; text-align: center;">
+                        </div>
+                    </div>
+                    
+                    <!-- 颜色预览区 -->
+                    <div class="color-preview" style="display: flex; flex-direction: column; gap: 15px;">
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <div style="color: #999; font-size: 12px;">Current</div>
+                            <div class="preview-color current" id="currentColor" style="width: 80px; height: 80px; border: 1px solid #555; border-radius: 4px; background-color: #933;"></div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <div style="color: #999; font-size: 12px;">New</div>
+                            <div class="preview-color new" id="newColor" style="width: 80px; height: 80px; border: 1px solid #555; border-radius: 4px; background-color: #00f;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 底部按钮 -->
+            <div class="color-picker-footer" style="display: flex; justify-content: center; gap: 20px; margin-top: 10px;">
+                <div class="eye-dropper-btn" id="eyeDropperBtn" style="width: 30px; height: 30px; background-color: #333; border: 1px solid #666; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px;">
+                    <span>🖌️</span>
+                </div>
+                <button class="cancel-btn" id="cancelBtn" style="background: none; border: 1px solid #555; color: white; font-size: 14px; padding: 8px 20px; border-radius: 4px; cursor: pointer;">Cancel</button>
+                <button class="confirm-btn" id="confirmBtn" style="background-color: #ff4444; color: white; border: none; font-size: 14px; font-weight: bold; padding: 8px 30px; border-radius: 4px; cursor: pointer;">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入 mixbox 库 -->
+    <script src="https://scrtwpns.com/mixbox.js"></script>
+
+    <script>
+        // 使用真实的 mixbox 库实现颜料混合
+        function mixbox_mix(colors, weights) {
+            let totalWeight = weights.reduce((sum, w) => sum + w, 0);
+            
+            if (totalWeight === 0) {
+                return [0, 0, 0];
+            }
+            
+            // 过滤掉权重为 0 的颜色
+            let validColors = [];
+            let validWeights = [];
+            for (let i = 0; i < colors.length; i++) {
+                if (weights[i] > 0) {
+                    validColors.push(colors[i]);
+                    validWeights.push(weights[i]);
+                }
+            }
+            
+            if (validColors.length === 0) {
+                return [0, 0, 0];
+            }
+            
+            if (validColors.length === 1) {
+                return validColors[0];
+            }
+            
+            // 逐步混合颜色
+            let currentColor = validColors[0];
+            let currentWeight = validWeights[0];
+            
+            for (let i = 1; i < validColors.length; i++) {
+                let nextColor = validColors[i];
+                let nextWeight = validWeights[i];
+                let totalCurrentWeight = currentWeight + nextWeight;
+                let t = nextWeight / totalCurrentWeight;
+                
+                // 使用 mixbox 库的 lerp 方法混合两种颜色
+                let mixedColor = mixbox.lerp(
+                    `rgb(${currentColor[0]}, ${currentColor[1]}, ${currentColor[2]})`,
+                    `rgb(${nextColor[0]}, ${nextColor[1]}, ${nextColor[2]})`,
+                    t
+                );
+                
+                // 解析混合结果
+                if (typeof mixedColor === 'string') {
+                    let rgbMatch = mixedColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+                    if (rgbMatch) {
+                        currentColor = [
+                            parseInt(rgbMatch[1]),
+                            parseInt(rgbMatch[2]),
+                            parseInt(rgbMatch[3])
+                        ];
+                        currentWeight = totalCurrentWeight;
+                    }
+                } else if (Array.isArray(mixedColor) && mixedColor.length === 3) {
+                    // 如果返回的是数组
+                    currentColor = mixedColor.map(Math.round);
+                    currentWeight = totalCurrentWeight;
+                }
+            }
+            
+            return currentColor;
+        }
+
+        // 颜色工具函数
+        function rgbToHex(r, g, b) {
+            return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        }
+
+        function hexToRgb(hex) {
+            let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? [
+                parseInt(result[1], 16),
+                parseInt(result[2], 16),
+                parseInt(result[3], 16)
+            ] : [0, 0, 0];
+        }
+
+        function rgbToHsl(r, g, b) {
+            r /= 255, g /= 255, b /= 255;
+            let max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h, s, l = (max + min) / 2;
+
+            if (max === min) {
+                h = s = 0; // achromatic
+            } else {
+                let d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+
+            h = Math.round(h * 360);
+            s = parseFloat((s * 100).toFixed(2));
+            l = parseFloat((l * 100).toFixed(1));
+            
+            return [h, s, l];
+        }
+
+        // 全局变量
+        let colorCards = [
+            { color: [255, 0, 0], weight: 1 },
+            { color: [255, 165, 0], weight: 1 },
+            { color: [255, 255, 0], weight: 2 },
+            { color: [0, 128, 0], weight: 5 },
+            { color: [0, 0, 255], weight: 4 },
+            { color: [128, 0, 128], weight: 0 },
+            { color: [255, 192, 203], weight: 0 }
+        ];
+
+        // 渲染颜色卡片
+        function renderColorCards() {
+            const container = document.getElementById('colorCards');
+            container.innerHTML = '';
+
+            colorCards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'color-card';
+                
+                const hexColor = rgbToHex(card.color[0], card.color[1], card.color[2]);
+                
+                cardElement.innerHTML = `
+                    <div class="card-color" style="background-color: ${hexColor}" onclick="openColorPicker(${index})"></div>
+                    <div class="card-controls">
+                        <span class="card-value">${card.weight}</span>
+                        <div class="card-icons">
+                            <button class="icon-btn" onclick="editCard(${index})"><span>✏️</span></button>
+                            <button class="icon-btn" onclick="copyCard(${index})"><span>📋</span></button>
+                            <button class="icon-btn" onclick="deleteCard(${index})"><span>🗑️</span></button>
+                        </div>
+                    </div>
+                    <div class="card-buttons">
+                        <button class="adjust-btn" onclick="adjustWeight(${index}, -1)">-</button>
+                        <button class="adjust-btn" onclick="adjustWeight(${index}, 1)">+</button>
+                    </div>
+                `;
+                
+                container.appendChild(cardElement);
+            });
+
+            // 添加新卡片按钮
+            const addCardElement = document.createElement('div');
+            addCardElement.className = 'color-card add-card';
+            addCardElement.innerHTML = '<span>+</span>';
+            addCardElement.onclick = addNewCard;
+            container.appendChild(addCardElement);
+
+            // 更新混合结果
+            updateMixResult();
+        }
+
+        // 全局变量
+        let currentColorIndex = -1;
+        let currentHue = 240; // 初始色相
+        let currentSaturation = 100; // 初始饱和度
+        let currentLightness = 50; // 初始明度
+        let isDraggingColor = false;
+        let isDraggingHue = false;
+
+        // 打开颜色选择器
+        function openColorPicker(index) {
+            currentColorIndex = index;
+            const color = colorCards[index].color;
+            
+            // 转换为HSL
+            const hsl = rgbToHsl(color[0], color[1], color[2]);
+            currentHue = hsl[0];
+            currentSaturation = hsl[1];
+            currentLightness = hsl[2];
+            
+            // 设置初始颜色
+            const hexColor = rgbToHex(color[0], color[1], color[2]);
+            
+            // 更新输入框
+            document.getElementById('hInput').value = Math.round(currentHue);
+            document.getElementById('sInput').value = Math.round(currentSaturation);
+            document.getElementById('lInput').value = Math.round(currentLightness);
+            document.getElementById('rInput').value = color[0];
+            document.getElementById('gInput').value = color[1];
+            document.getElementById('bInput').value = color[2];
+            document.getElementById('hexInput').value = hexColor.substring(1);
+            
+            // 更新预览颜色
+            document.getElementById('currentColor').style.backgroundColor = hexColor;
+            document.getElementById('newColor').style.backgroundColor = hexColor;
+            
+            // 更新指针位置和颜色面板
+            updateColorPointer();
+            updateHuePointer();
+            updateColorPanel();
+            
+            // 显示弹窗
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        // 关闭颜色选择器
+        function closeColorPicker() {
+            document.getElementById('modalOverlay').style.display = 'none';
+        }
+
+        // 确认颜色选择
+        function confirmColor() {
+            if (currentColorIndex !== -1) {
+                const rgb = hslToRgb(currentHue, currentSaturation, currentLightness);
+                colorCards[currentColorIndex].color = rgb;
+                renderColorCards();
+                closeColorPicker();
+            }
+        }
+
+        // 标签页切换
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 移除所有标签的活跃状态
+                    tabs.forEach(t => {
+                        t.classList.remove('active');
+                        const underline = t.querySelector('div');
+                        if (underline) underline.remove();
+                    });
+                    // 添加当前标签的活跃状态
+                    this.classList.add('active');
+                    const underline = document.createElement('div');
+                    underline.style.position = 'absolute';
+                    underline.style.bottom = '0';
+                    underline.style.left = '0';
+                    underline.style.width = '100%';
+                    underline.style.height = '2px';
+                    underline.style.backgroundColor = '#ff4444';
+                    this.style.position = 'relative';
+                    this.style.paddingBottom = '5px';
+                    this.appendChild(underline);
+                    
+                    // 隐藏所有内容
+                    const tabContents = document.querySelectorAll('.tab-content');
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    // 显示当前标签的内容
+                    const tabId = this.getAttribute('data-tab');
+                    const tabContent = document.getElementById(`${tabId}-tab`);
+                    if (tabContent) tabContent.classList.add('active');
+                });
+            });
+        }
+
+        // 绑定事件
+        function bindColorPickerEvents() {
+            const colorPanel = document.getElementById('colorPanel');
+            const hueSlider = document.getElementById('hueSlider');
+            
+            // 颜色面板事件
+            colorPanel.addEventListener('mousedown', startDragColor);
+            colorPanel.addEventListener('click', handleColorClick);
+            
+            // 色相条事件
+            hueSlider.addEventListener('mousedown', startDragHue);
+            hueSlider.addEventListener('click', handleHueClick);
+            
+            // 全局鼠标事件
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', stopDrag);
+            
+            // 按钮事件
+            document.getElementById('cancelBtn').addEventListener('click', closeColorPicker);
+            document.getElementById('confirmBtn').addEventListener('click', confirmColor);
+            document.getElementById('eyeDropperBtn').addEventListener('click', startEyeDropper);
+            
+            // 输入框事件
+            syncInputs();
+        }
+
+        // 开始拖动颜色指针
+        function startDragColor(e) {
+            isDraggingColor = true;
+            updateColorFromMouse(e);
+        }
+
+        // 开始拖动色相指针
+        function startDragHue(e) {
+            isDraggingHue = true;
+            updateHueFromMouse(e);
+        }
+
+        // 处理鼠标移动
+        function handleMouseMove(e) {
+            if (isDraggingColor) {
+                updateColorFromMouse(e);
+            } else if (isDraggingHue) {
+                updateHueFromMouse(e);
+            }
+        }
+
+        // 停止拖动
+        function stopDrag() {
+            isDraggingColor = false;
+            isDraggingHue = false;
+        }
+
+        // 处理颜色面板点击
+        function handleColorClick(e) {
+            updateColorFromMouse(e);
+        }
+
+        // 处理色相条点击
+        function handleHueClick(e) {
+            updateHueFromMouse(e);
+        }
+
+        // 从鼠标位置更新颜色
+        function updateColorFromMouse(e) {
+            const colorPanel = document.getElementById('colorPanel');
+            const rect = colorPanel.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // 计算饱和度和明度
+            const saturation = Math.max(0, Math.min(100, (x / rect.width) * 100));
+            const lightness = Math.max(0, Math.min(100, 100 - (y / rect.height) * 100));
+            
+            currentSaturation = saturation;
+            currentLightness = lightness;
+            
+            updateColorPointer();
+            updateColorPanel();
+            updateInputs();
+        }
+
+        // 从鼠标位置更新色相
+        function updateHueFromMouse(e) {
+            const hueSlider = document.getElementById('hueSlider');
+            const rect = hueSlider.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            
+            // 计算色相
+            let hue = Math.max(0, Math.min(360, (y / rect.height) * 360));
+            
+            currentHue = hue;
+            
+            updateHuePointer();
+            updateColorPanel();
+            updateInputs();
+        }
+
+        // 更新颜色指针位置
+        function updateColorPointer() {
+            const colorPanel = document.getElementById('colorPanel');
+            const colorPointer = document.getElementById('colorPointer');
+            const x = (currentSaturation / 100) * colorPanel.offsetWidth;
+            const y = (1 - currentLightness / 100) * colorPanel.offsetHeight;
+            
+            colorPointer.style.left = `${x}px`;
+            colorPointer.style.top = `${y}px`;
+        }
+
+        // 更新色相指针位置
+        function updateHuePointer() {
+            const hueSlider = document.getElementById('hueSlider');
+            const huePointer = document.getElementById('huePointer');
+            const y = (currentHue / 360) * hueSlider.offsetHeight;
+            huePointer.style.top = `${y}px`;
+        }
+
+        // 更新颜色面板背景
+        function updateColorPanel() {
+            const colorPanel = document.getElementById('colorPanel');
+            // 创建主色调
+            const primaryColor = hslToRgb(currentHue, 100, 50);
+            const primaryColorStr = `rgb(${primaryColor[0]}, ${primaryColor[1]}, ${primaryColor[2]})`;
+            
+            // 更新渐变背景 - 同时实现从左到右的饱和度变化和从上到下的明度变化
+            colorPanel.style.background = `linear-gradient(to right, white, ${primaryColorStr}), 
+                                        linear-gradient(to bottom, transparent, black)`;
+            colorPanel.style.backgroundBlendMode = 'multiply';
+            
+            // 更新预览颜色
+            updatePreviewColors();
+        }
+
+        // 更新预览颜色
+        function updatePreviewColors() {
+            const rgb = hslToRgb(currentHue, currentSaturation, currentLightness);
+            const hexColor = rgbToHex(rgb[0], rgb[1], rgb[2]);
+            document.getElementById('newColor').style.backgroundColor = hexColor;
+        }
+
+        // 更新输入框
+        function updateInputs() {
+            const rgb = hslToRgb(currentHue, currentSaturation, currentLightness);
+            const hexColor = rgbToHex(rgb[0], rgb[1], rgb[2]);
+            
+            document.getElementById('hInput').value = Math.round(currentHue);
+            document.getElementById('sInput').value = Math.round(currentSaturation);
+            document.getElementById('lInput').value = Math.round(currentLightness);
+            document.getElementById('rInput').value = rgb[0];
+            document.getElementById('gInput').value = rgb[1];
+            document.getElementById('bInput').value = rgb[2];
+            document.getElementById('hexInput').value = hexColor.substring(1);
+        }
+
+        // 同步输入框值
+        function syncInputs() {
+            // HSL输入框变化
+            document.getElementById('hInput').addEventListener('input', function() {
+                const h = parseInt(this.value) || 0;
+                currentHue = Math.max(0, Math.min(360, h));
+                updateHuePointer();
+                updateColorPanel();
+                updateInputs();
+            });
+
+            document.getElementById('sInput').addEventListener('input', function() {
+                const s = parseInt(this.value) || 0;
+                currentSaturation = Math.max(0, Math.min(100, s));
+                updateColorPointer();
+                updateColorPanel();
+                updateInputs();
+            });
+
+            document.getElementById('lInput').addEventListener('input', function() {
+                const l = parseInt(this.value) || 0;
+                currentLightness = Math.max(0, Math.min(100, l));
+                updateColorPointer();
+                updateColorPanel();
+                updateInputs();
+            });
+
+            // RGB输入框变化
+            document.getElementById('rInput').addEventListener('input', function() {
+                const r = parseInt(this.value) || 0;
+                const g = parseInt(document.getElementById('gInput').value) || 0;
+                const b = parseInt(document.getElementById('bInput').value) || 0;
+                const hsl = rgbToHsl(r, g, b);
+                currentHue = hsl[0];
+                currentSaturation = hsl[1];
+                currentLightness = hsl[2];
+                updateColorPointer();
+                updateHuePointer();
+                updateColorPanel();
+                updateInputs();
+            });
+
+            document.getElementById('gInput').addEventListener('input', function() {
+                const r = parseInt(document.getElementById('rInput').value) || 0;
+                const g = parseInt(this.value) || 0;
+                const b = parseInt(document.getElementById('bInput').value) || 0;
+                const hsl = rgbToHsl(r, g, b);
+                currentHue = hsl[0];
+                currentSaturation = hsl[1];
+                currentLightness = hsl[2];
+                updateColorPointer();
+                updateHuePointer();
+                updateColorPanel();
+                updateInputs();
+            });
+
+            document.getElementById('bInput').addEventListener('input', function() {
+                const r = parseInt(document.getElementById('rInput').value) || 0;
+                const g = parseInt(document.getElementById('gInput').value) || 0;
+                const b = parseInt(this.value) || 0;
+                const hsl = rgbToHsl(r, g, b);
+                currentHue = hsl[0];
+                currentSaturation = hsl[1];
+                currentLightness = hsl[2];
+                updateColorPointer();
+                updateHuePointer();
+                updateColorPanel();
+                updateInputs();
+            });
+
+            // HEX输入框变化
+            document.getElementById('hexInput').addEventListener('input', function() {
+                const hex = '#' + this.value;
+                const rgb = hexToRgb(hex);
+                const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+                currentHue = hsl[0];
+                currentSaturation = hsl[1];
+                currentLightness = hsl[2];
+                updateColorPointer();
+                updateHuePointer();
+                updateColorPanel();
+                updateInputs();
+            });
+
+            // 上下按钮
+            const upButtons = document.querySelectorAll('.up-btn');
+            const downButtons = document.querySelectorAll('.down-btn');
+            
+            upButtons.forEach((btn, index) => {
+                btn.addEventListener('click', function() {
+                    const inputs = ['hInput', 'sInput', 'lInput', 'rInput', 'gInput', 'bInput'];
+                    if (index < inputs.length) {
+                        const input = document.getElementById(inputs[index]);
+                        const max = parseInt(input.max) || 100;
+                        input.value = Math.min(max, parseInt(input.value) + 1);
+                        input.dispatchEvent(new Event('input'));
+                    }
+                });
+            });
+
+            downButtons.forEach((btn, index) => {
+                btn.addEventListener('click', function() {
+                    const inputs = ['hInput', 'sInput', 'lInput', 'rInput', 'gInput', 'bInput'];
+                    if (index < inputs.length) {
+                        const input = document.getElementById(inputs[index]);
+                        const min = parseInt(input.min) || 0;
+                        input.value = Math.max(min, parseInt(input.value) - 1);
+                        input.dispatchEvent(new Event('input'));
+                    }
+                });
+            });
+        }
+
+        // 从HSL转换为RGB
+        function hslToRgb(h, s, l) {
+            s /= 100;
+            l /= 100;
+            const k = n => (n + h / 30) % 12;
+            const a = s * Math.min(l, 1 - l);
+            const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+            return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+        }
+
+        // 开始吸管功能
+        function startEyeDropper() {
+            // 由于浏览器安全限制，需要用户交互才能使用 EyeDropper API
+            if ('EyeDropper' in window) {
+                const eyeDropper = new EyeDropper();
+                eyeDropper.open()
+                    .then(result => {
+                        // 解析颜色
+                        const hex = result.sRGBHex;
+                        const rgb = hexToRgb(hex);
+                        const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+                        
+                        // 更新颜色值
+                        currentHue = hsl[0];
+                        currentSaturation = hsl[1];
+                        currentLightness = hsl[2];
+                        
+                        // 更新指针位置和颜色面板
+                        updateColorPointer();
+                        updateHuePointer();
+                        updateColorPanel();
+                        updateInputs();
+                    })
+                    .catch(err => {
+                        console.log('Eye dropper cancelled');
+                    });
+            } else {
+                alert('您的浏览器不支持吸管功能');
+            }
+        }
+
+        // 调整权重
+        function adjustWeight(index, delta) {
+            colorCards[index].weight = Math.max(0, Math.min(10, colorCards[index].weight + delta));
+            renderColorCards();
+        }
+
+        // 编辑卡片
+        function editCard(index) {
+            const newWeight = prompt('请输入新的权重值 (0-10):', colorCards[index].weight);
+            const weight = parseInt(newWeight);
+            if (!isNaN(weight) && weight >= 0 && weight <= 10) {
+                colorCards[index].weight = weight;
+                renderColorCards();
+            }
+        }
+
+        // 复制卡片
+        function copyCard(index) {
+            const newCard = {
+                color: [...colorCards[index].color],
+                weight: colorCards[index].weight
+            };
+            colorCards.push(newCard);
+            renderColorCards();
+        }
+
+        // 删除卡片
+        function deleteCard(index) {
+            if (colorCards.length > 1) {
+                colorCards.splice(index, 1);
+                renderColorCards();
+            }
+        }
+
+        // 添加新卡片
+        function addNewCard() {
+            colorCards.push({ color: [255, 255, 255], weight: 1 });
+            renderColorCards();
+        }
+
+        // 更新混合结果
+        function updateMixResult() {
+            const colors = colorCards.map(card => card.color);
+            const weights = colorCards.map(card => card.weight);
+            
+            const mixedColor = mixbox_mix(colors, weights);
+            const hexColor = rgbToHex(mixedColor[0], mixedColor[1], mixedColor[2]);
+            const hslColor = rgbToHsl(mixedColor[0], mixedColor[1], mixedColor[2]);
+            
+            // 更新结果色块
+            document.getElementById('resultColor').style.backgroundColor = hexColor;
+            
+            // 更新色值显示
+            document.getElementById('hexValue').textContent = hexColor;
+            document.getElementById('rgbValue').textContent = `${mixedColor[0]} ${mixedColor[1]} ${mixedColor[2]}`;
+            document.getElementById('hslValue').textContent = `${hslColor[0]}deg ${hslColor[1]}% ${hslColor[2]}%`;
+            
+            // 更新混合色条
+            updateColorBar();
+        }
+
+        // 更新混合色条
+        function updateColorBar() {
+            const colorBar = document.getElementById('colorBar');
+            colorBar.innerHTML = '';
+            
+            const totalWeight = colorCards.reduce((sum, card) => sum + card.weight, 0);
+            
+            if (totalWeight > 0) {
+                colorCards.forEach(card => {
+                    if (card.weight > 0) {
+                        const segment = document.createElement('div');
+                        segment.className = 'color-bar-segment';
+                        segment.style.backgroundColor = rgbToHex(card.color[0], card.color[1], card.color[2]);
+                        segment.style.width = `${(card.weight / totalWeight) * 100}%`;
+                        colorBar.appendChild(segment);
+                    }
+                });
+            }
+        }
+
+        // 重置功能
+        document.getElementById('resetBtn').addEventListener('click', function() {
+            colorCards = [
+                { color: [255, 0, 0], weight: 1 },
+                { color: [255, 165, 0], weight: 1 },
+                { color: [255, 255, 0], weight: 2 },
+                { color: [0, 128, 0], weight: 5 },
+                { color: [0, 0, 255], weight: 4 },
+                { color: [128, 0, 128], weight: 0 },
+                { color: [255, 192, 203], weight: 0 }
+            ];
+            renderColorCards();
+        });
+
+        // 复制色值功能
+        document.getElementById('copyBtn').addEventListener('click', function() {
+            const hexValue = document.getElementById('hexValue').textContent;
+            navigator.clipboard.writeText(hexValue).then(() => {
+                alert('颜色值已复制到剪贴板');
+            });
+        });
+
+        // 截图功能（简化实现）
+        document.getElementById('screenshotBtn').addEventListener('click', function() {
+            alert('截图功能已触发（实际项目中可使用 html2canvas 库实现）');
+        });
+
+        // 全屏功能
+        document.getElementById('fullscreenBtn').addEventListener('click', function() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        });
+
+        // 颜色空间切换
+        document.getElementById('colorSpace').addEventListener('change', function() {
+            // 实际项目中可根据选择的颜色空间调整显示
+            console.log('颜色空间切换为:', this.value);
+        });
+
+        // 初始化
+        renderColorCards();
+        setupTabs();
+        bindColorPickerEvents();
+        
+        // 确保取色器默认隐藏
+        document.getElementById('modalOverlay').style.display = 'none';
+    </script>
+</body>
+</html>

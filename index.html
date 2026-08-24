@@ -684,6 +684,7 @@
                         <button class="btn btn-red" id="resetBtn">重置</button>
                         <button class="btn btn-gray" id="copyBtn">复制</button>
                         <button class="btn btn-gray" id="clearBtn">清空</button>
+                        <button class="btn btn-blue" id="reverseMixBtn">反推配比</button>
                         <button class="btn btn-blue" id="fullscreenBtn">全屏</button>
                     </div>
                     
@@ -750,6 +751,40 @@
                     <p>暂无历史记录</p>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- 反推配比模态框 -->
+    <div id="reverseModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 1001; align-items: center; justify-content: center;">
+        <div style="background-color: #2a2a2a; border: 1px solid #555; border-radius: 8px; padding: 20px; width: 440px; max-width: 90%; color: white; font-size: 14px;">
+            <h3 style="margin: 0 0 15px 0; color: #ff4444;">反推颜料配比</h3>
+
+            <!-- 目标颜色 -->
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; color: #aaa;">目标颜色</label>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="color" id="targetColorInput" value="#40e0d0" style="width: 50px; height: 36px; border: none; background: none; cursor: pointer;">
+                    <span id="targetHexDisplay" style="font-family: monospace; color: #ddd;">#40E0D0</span>
+                    <span style="color: #888; font-size: 12px;">（示例：绿松石色）</span>
+                </div>
+            </div>
+
+            <!-- 基础颜色列表 -->
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; color: #aaa;">参与反推的基础颜色（勾选）</label>
+                <div id="reverseBaseColors" style="max-height: 180px; overflow-y: auto; border: 1px solid #444; border-radius: 4px; padding: 8px;"></div>
+            </div>
+
+            <!-- 按钮 -->
+            <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                <button id="startReverseBtn" style="flex: 1; background-color: #ff4444; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; font-weight: bold;">开始反推</button>
+                <button id="applyReverseBtn" style="flex: 1; background-color: #4CAF50; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; display: none;">应用到调色板</button>
+                <button id="closeReverseBtn" style="background: none; border: 1px solid #555; color: white; padding: 8px 15px; border-radius: 4px; cursor: pointer;">取消</button>
+            </div>
+
+            <!-- 进度和结果 -->
+            <div id="reverseProgress" style="color: #aaa; font-size: 12px; min-height: 18px;"></div>
+            <div id="reverseResult" style="margin-top: 10px;"></div>
         </div>
     </div>
 
@@ -1583,6 +1618,229 @@
         document.getElementById('colorSpace').addEventListener('change', function() {
             // 实际项目中可根据选择的颜色空间调整显示
             console.log('颜色空间切换为:', this.value);
+        });
+
+        // === 反推颜料配比功能 ===
+        // RGB -> LAB 转换（用于 CIE76 Delta-E 感知色差）
+        function rgbToLab(r, g, b) {
+            function srgbToLinear(c) {
+                c = c / 255;
+                return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92;
+            }
+            let R = srgbToLinear(r), G = srgbToLinear(g), B = srgbToLinear(b);
+            let X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+            let Y = (R * 0.2126 + G * 0.7152 + B * 0.0722) / 1.0;
+            let Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+            function f(t) { return t > 0.008856 ? Math.cbrt(t) : (7.787 * t + 16/116); }
+            let fx = f(X), fy = f(Y), fz = f(Z);
+            return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+        }
+
+        function deltaE76(lab1, lab2) {
+            let dL = lab1[0] - lab2[0], da = lab1[1] - lab2[1], db = lab1[2] - lab2[2];
+            return Math.sqrt(dL*dL + da*da + db*db);
+        }
+
+        // 缓存：避免对相同权重组合重复调用 mixbox
+        let reverseEvalCache = new Map();
+        function evaluateWeights(weights, baseColors, targetLab) {
+            let key = weights.map(w => w.toFixed(3)).join(',');
+            if (reverseEvalCache.has(key)) return reverseEvalCache.get(key);
+
+            let sum = weights.reduce((a, b) => a + b, 0);
+            let result;
+            if (sum === 0) {
+                result = { dist: Infinity, mixed: [0, 0, 0], weights: weights.slice() };
+            } else {
+                let normW = weights.map(w => w / sum);
+                let mixed = mixbox_mix(baseColors, normW);
+                let mixedLab = rgbToLab(mixed[0], mixed[1], mixed[2]);
+                let dist = deltaE76(targetLab, mixedLab);
+                result = { dist, mixed, weights: normW };
+            }
+            reverseEvalCache.set(key, result);
+            if (reverseEvalCache.size > 8000) reverseEvalCache.clear();
+            return result;
+        }
+
+        // 随机重启 + 局部爬山搜索最佳配比
+        async function solveReverseMix(targetRGB, baseColors, onProgress) {
+            const numRestarts = 20;
+            const numIters = 200;
+            const n = baseColors.length;
+            const targetLab = rgbToLab(targetRGB[0], targetRGB[1], targetRGB[2]);
+
+            reverseEvalCache = new Map();
+            let best = { dist: Infinity };
+
+            for (let r = 0; r < numRestarts; r++) {
+                // 随机初始权重
+                let w = Array.from({ length: n }, () => Math.random());
+                let current = evaluateWeights(w, baseColors, targetLab);
+
+                let step = 0.4;
+                for (let it = 0; it < numIters; it++) {
+                    let dim = Math.floor(Math.random() * n);
+                    let oldVal = w[dim];
+                    let direction = Math.random() < 0.5 ? -1 : 1;
+                    w[dim] = Math.max(0, oldVal + direction * step * Math.random());
+                    let candidate = evaluateWeights(w, baseColors, targetLab);
+                    if (candidate.dist < current.dist) {
+                        current = candidate;
+                    } else {
+                        w[dim] = oldVal;
+                    }
+                    if (it % 40 === 0) step *= 0.75;
+                }
+
+                if (current.dist < best.dist) best = current;
+                if (onProgress) onProgress(r + 1, numRestarts, best);
+
+                // 每 2 次重启让出主线程，避免 UI 卡死
+                if (r % 2 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+            }
+            return best;
+        }
+
+        // 渲染参与反推的基础颜色列表
+        function renderReverseBaseColors() {
+            const container = document.getElementById('reverseBaseColors');
+            container.innerHTML = '';
+            colorCards.forEach((card, index) => {
+                const hex = rgbToHex(card.color[0], card.color[1], card.color[2]);
+                const item = document.createElement('div');
+                item.style.cssText = 'display: flex; align-items: center; gap: 8px; padding: 4px 0;';
+                item.innerHTML = `
+                    <input type="checkbox" checked data-index="${index}" style="cursor: pointer;">
+                    <div style="width: 24px; height: 24px; border-radius: 4px; background-color: ${hex}; border: 1px solid #666;"></div>
+                    <span style="font-family: monospace; color: #ddd;">${hex}</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function openReverseModal() {
+            if (colorCards.length < 2) {
+                alert('请至少添加 2 种基础颜色后再使用反推功能');
+                return;
+            }
+            renderReverseBaseColors();
+            document.getElementById('reverseResult').innerHTML = '';
+            document.getElementById('reverseProgress').textContent = '';
+            document.getElementById('applyReverseBtn').style.display = 'none';
+            document.getElementById('reverseModal').style.display = 'flex';
+        }
+
+        let lastReverseResult = null;
+
+        document.getElementById('reverseMixBtn').addEventListener('click', openReverseModal);
+
+        document.getElementById('closeReverseBtn').addEventListener('click', function() {
+            document.getElementById('reverseModal').style.display = 'none';
+        });
+
+        document.getElementById('targetColorInput').addEventListener('input', function(e) {
+            document.getElementById('targetHexDisplay').textContent = e.target.value.toUpperCase();
+        });
+
+        document.getElementById('startReverseBtn').addEventListener('click', async function() {
+            const targetHex = document.getElementById('targetColorInput').value;
+            const targetRGB = hexToRgb(targetHex);
+
+            // 收集勾选的基础颜色
+            const checkboxes = document.querySelectorAll('#reverseBaseColors input[type="checkbox"]');
+            const selectedIndices = [];
+            const selectedColors = [];
+            checkboxes.forEach((cb, i) => {
+                if (cb.checked) {
+                    selectedIndices.push(i);
+                    selectedColors.push(colorCards[i].color);
+                }
+            });
+
+            if (selectedColors.length < 2) {
+                alert('请至少勾选 2 种基础颜色');
+                return;
+            }
+
+            const startBtn = this;
+            startBtn.disabled = true;
+            startBtn.textContent = '反推中...';
+            document.getElementById('reverseProgress').textContent = '正在搜索最佳配比...';
+            document.getElementById('reverseResult').innerHTML = '';
+            document.getElementById('applyReverseBtn').style.display = 'none';
+
+            const result = await solveReverseMix(targetRGB, selectedColors, (done, total, best) => {
+                document.getElementById('reverseProgress').textContent =
+                    `搜索进度: ${done}/${total} | 当前最佳 ΔE: ${best.dist.toFixed(2)}`;
+            });
+
+            lastReverseResult = { result, selectedIndices, targetRGB };
+
+            // 渲染结果
+            const resultDiv = document.getElementById('reverseResult');
+            const targetHexUp = targetHex.toUpperCase();
+            const mixedHex = rgbToHex(result.mixed[0], result.mixed[1], result.mixed[2]);
+            const dist = result.dist;
+            const matchLevel = dist < 5 ? '近乎完美匹配' : dist < 15 ? '较接近' : '差异较大，建议增加基础色';
+            const matchColor = dist < 5 ? '#4CAF50' : dist < 15 ? '#ff9800' : '#ff4444';
+
+            let html = `
+                <div style="display: flex; gap: 15px; margin-bottom: 10px; align-items: center;">
+                    <div style="text-align: center;">
+                        <div style="width: 50px; height: 50px; border-radius: 4px; background-color: ${targetHexUp}; border: 1px solid #666;"></div>
+                        <div style="font-size: 11px; color: #888; margin-top: 3px;">目标</div>
+                    </div>
+                    <div style="font-size: 20px; color: #666;">→</div>
+                    <div style="text-align: center;">
+                        <div style="width: 50px; height: 50px; border-radius: 4px; background-color: ${mixedHex}; border: 1px solid #666;"></div>
+                        <div style="font-size: 11px; color: #888; margin-top: 3px;">混合</div>
+                    </div>
+                    <div style="flex: 1; font-size: 12px; color: #aaa;">
+                        <div>色差 ΔE: <span style="color: ${matchColor}; font-weight: bold;">${dist.toFixed(2)}</span></div>
+                        <div style="margin-top: 2px; color: ${matchColor};">${matchLevel}</div>
+                    </div>
+                </div>
+                <div style="border-top: 1px solid #444; padding-top: 10px;">
+                    <div style="color: #aaa; margin-bottom: 5px;">推荐配比:</div>
+            `;
+
+            result.weights.forEach((w, i) => {
+                const color = selectedColors[i];
+                const hex = rgbToHex(color[0], color[1], color[2]);
+                const percent = (w * 100).toFixed(1);
+                html += `
+                    <div style="display: flex; align-items: center; gap: 8px; padding: 3px 0;">
+                        <div style="width: 16px; height: 16px; border-radius: 3px; background-color: ${hex}; border: 1px solid #555;"></div>
+                        <span style="font-family: monospace; color: #ddd; font-size: 12px;">${hex}</span>
+                        <div style="flex: 1; height: 8px; background: #333; border-radius: 4px; overflow: hidden;">
+                            <div style="height: 100%; width: ${percent}%; background-color: ${hex};"></div>
+                        </div>
+                        <span style="font-family: monospace; color: #fff; font-size: 12px; min-width: 45px; text-align: right;">${percent}%</span>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            resultDiv.innerHTML = html;
+            document.getElementById('applyReverseBtn').style.display = 'block';
+
+            startBtn.disabled = false;
+            startBtn.textContent = '开始反推';
+            document.getElementById('reverseProgress').textContent = '反推完成！';
+        });
+
+        document.getElementById('applyReverseBtn').addEventListener('click', function() {
+            if (!lastReverseResult) return;
+            const { result, selectedIndices } = lastReverseResult;
+            const maxWeight = 10;
+            // 把归一化权重按比例写入 colorCards 的 weight，未参与的颜色置 0
+            colorCards.forEach((card, i) => {
+                const idx = selectedIndices.indexOf(i);
+                card.weight = idx >= 0 ? Math.round(result.weights[idx] * maxWeight * 10) / 10 : 0;
+            });
+            renderColorCards();
+            document.getElementById('reverseModal').style.display = 'none';
         });
 
         // 初始化
